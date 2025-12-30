@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>New Year 2026 Countdown Futuristic</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&display=swap" rel="stylesheet">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family: 'Orbitron', sans-serif;
+    background: radial-gradient(circle at center, #000, #111);
+    color: #00fffc;
+    overflow: hidden;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+  }
+
+  /* ===== Loading Screen ===== */
+  #loading-screen {
+    position: fixed;
+    top:0; left:0; width:100%; height:100%;
+    background:#000;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    z-index:9999;
+    color:#00fffc;
+    font-size:24px;
+    text-align:center;
+  }
+
+  /* Titik-titik loading */
+  .dots-container {
+    display:flex;
+    gap:15px;
+    margin-bottom:20px;
+  }
+  .dot {
+    width:15px;
+    height:15px;
+    background:#00fffc;
+    border-radius:50%;
+    transform: scale(0);
+    animation: dotGrow 1s infinite alternate;
+  }
+  .dot:nth-child(1){animation-delay:0s;}
+  .dot:nth-child(2){animation-delay:0.2s;}
+  .dot:nth-child(3){animation-delay:0.4s;}
+  .dot:nth-child(4){animation-delay:0.6s;}
+  .dot:nth-child(5){animation-delay:0.8s;}
+  @keyframes dotGrow {
+    0% { transform: scale(0); opacity:0.3;}
+    50% { transform: scale(1.5); opacity:1;}
+    100% { transform: scale(0); opacity:0.3;}
+  }
+
+  /* Loading text */
+  #loading-text { margin-top:10px; font-size:20px; }
+
+  /* ===== Main Content ===== */
+  #main-content { display:none; flex-direction: column; justify-content:center; align-items:center; height:100vh; }
+  #countdown { font-size:40px; text-shadow:0 0 20px #00fffc,0 0 40px #ff00ff; animation: glow 1.5s ease-in-out infinite alternate; margin-bottom:20px;}
+  #time { font-size:28px; color:#ffdd00; text-shadow:0 0 10px #ffdd00; margin-top:10px;}
+  #date { font-size:22px; color:#ff00ff; text-shadow:0 0 10px #ff00ff; margin-top:5px;}
+  @keyframes glow { 0% { text-shadow:0 0 10px #00fffc,0 0 20px #ff00ff;} 100% { text-shadow:0 0 20px #00fffc,0 0 40px #ff00ff;} }
+
+  canvas { position: fixed; top:0; left:0; pointer-events:none; z-index:0; }
+</style>
+</head>
+<body>
+
+<!-- Loading Screen -->
+<div id="loading-screen">
+  <div class="dots-container">
+    <div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div>
+  </div>
+  <div id="loading-text"></div>
+</div>
+
+<!-- Main Content -->
+<div id="main-content">
+  <div id="countdown">-- : -- : -- : --</div>
+  <div id="time">-- : -- : --</div>
+  <div id="date">-- / -- / ----</div>
+</div>
+
+<audio id="firework-sound" src="https://www.soundjay.com/fireworks/fireworks-01.mp3"></audio>
+<audio id="dj-sound" src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" loop></audio>
+
+<canvas id="fireworks"></canvas>
+
+<script>
+// ===== Loading random text =====
+const loadingMessages = [
+  "Selamat Tahun Baru",
+  "Bro tidak sia sia Membuka website ini",
+  "Bro Bisa Kapan saja melihat berapa lama tahun baru",
+  "Anda dapat Melihat Waktu Tahun Baru",
+  "Bro Tidak Bisa Lihat Waktu dengan website",
+  "Satu Website Satu Waktu",
+  "Menunggu Merespon"
+];
+const loadingText = document.getElementById('loading-text');
+let loadingIndex = 0;
+function showLoadingText(){
+    loadingText.textContent = loadingMessages[loadingIndex];
+    loadingIndex = (loadingIndex+1)%loadingMessages.length;
+}
+showLoadingText();
+const loadingInterval = setInterval(showLoadingText, 2000);
+
+// ===== Show main content after 5 detik =====
+setTimeout(()=>{
+    clearInterval(loadingInterval);
+    // Animasi keluar titik-titik
+    const dots = document.querySelectorAll('.dot');
+    dots.forEach(dot=>{
+        dot.style.transition = 'transform 0.5s, opacity 0.5s';
+        dot.style.transform = 'scale(0)';
+        dot.style.opacity = '0';
+    });
+    setTimeout(()=>{
+        document.getElementById('loading-screen').style.display='none';
+        document.getElementById('main-content').style.display='flex';
+        updateClock(); // start clock immediately
+    },600);
+},5000);
+
+// ===== Zona waktu pengguna =====
+const userTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+// ===== Elemen =====
+const countdownEl = document.getElementById('countdown');
+const timeEl = document.getElementById('time');
+const dateEl = document.getElementById('date');
+
+// ===== Fireworks =====
+const canvas = document.getElementById('fireworks');
+const ctx = canvas.getContext('2d');
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+let fireworks = [];
+
+function triggerFireworks() {
+    fireworks = [];
+    for(let i=0;i<60;i++){
+        fireworks.push({
+            x: Math.random() * canvas.width,
+            y: canvas.height,
+            vx: (Math.random()-0.5)*6,
+            vy: Math.random()*-12-5,
+            color: `hsl(${Math.random()*360},100%,50%)`,
+            alpha: 1
+        });
+    }
+    requestAnimationFrame(drawFireworks);
+}
+
+function drawFireworks() {
+    ctx.fillStyle = "rgba(0,0,0,0.15)";
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+    fireworks.forEach((f)=>{
+        f.x+=f.vx; f.y+=f.vy; f.vy+=0.25; f.alpha-=0.015;
+        ctx.fillStyle = f.color;
+        ctx.globalAlpha = f.alpha;
+        ctx.beginPath();
+        ctx.arc(f.x,f.y,4,0,Math.PI*2);
+        ctx.fill();
+    });
+    fireworks = fireworks.filter(f=>f.alpha>0);
+    if(fireworks.length>0) requestAnimationFrame(drawFireworks);
+    ctx.globalAlpha=1;
+}
+
+// ===== Sounds =====
+const fireworkSound = document.getElementById('firework-sound');
+const djSound = document.getElementById('dj-sound');
+function playSounds(){
+    fireworkSound.play();
+    djSound.play();
+    setTimeout(()=>{
+        djSound.pause();
+        djSound.currentTime=0;
+    },10*60*1000);
+}
+
+// ===== Notifications =====
+function notifyUser(year){
+    if(Notification.permission==="granted"){
+        new Notification(`🎉 SELAMAT TAHUN BARU ${year} 🎉`);
+    } else if(Notification.permission!=="denied"){
+        Notification.requestPermission().then(p=>{
+            if(p==="granted") notifyUser(year);
+        });
+    }
+}
+
+// ===== Update Timer =====
+function updateClock(){
+    const now = new Date();
+    const timeStr = now.toLocaleTimeString('en-US', {timeZone:userTimeZone, hour12:false});
+    const dateStr = now.toLocaleDateString('en-US', {timeZone:userTimeZone});
+    timeEl.textContent = timeStr;
+    dateEl.textContent = dateStr;
+
+    const year = now.getFullYear()>=2026 ? 2027 : 2026;
+    const newYear = new Date(`2026-01-01T00:00:00`);
+    const diff = newYear - now;
+    if(diff<=0){
+        countdownEl.textContent = `00 : 00 : 00 : 00`;
+        triggerFireworks();
+        playSounds();
+        notifyUser(2026);
+    } else {
+        const days = Math.floor(diff / (1000*60*60*24));
+        const hours = Math.floor((diff/(1000*60*60))%24);
+        const minutes = Math.floor((diff/(1000*60))%60);
+        const seconds = Math.floor((diff/1000)%60);
+        countdownEl.textContent = 
+            `${days.toString().padStart(2,'0')} : ${hours.toString().padStart(2,'0')} : ${minutes.toString().padStart(2,'0')} : ${seconds.toString().padStart(2,'0')}`;
+    }
+}
+
+setInterval(updateClock,1000);
+
+// ===== Responsif =====
+window.addEventListener('resize', ()=>{
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+});
+</script>
+
+</body>
+</html>
